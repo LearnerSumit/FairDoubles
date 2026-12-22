@@ -7,11 +7,13 @@ const id = rand(10, 'abcdefghjkmnpqrstuvwxyz23456789');
 const key = rand(32, 'ABCDEFabcdef0123456789');
 const session = { sport: 'Padel', courts: 1, players: [1, 2, 3, 4].map((i) => ({ id: i, name: `P${i}`, on: true, until: null, skip: false, load: 0, games: 0, wins: 0, pts: 0, sat: 0 })), nextId: 5, round: 1, matches: [{ court: 1, a: [1, 2], b: [3, 4], sa: 0, sb: 0 }], hist: [], mates: {}, foes: {}, done: false, day: 0, begin: 0, end: 120, len: 15, from: 0, now: 15, cost: '', cur: '$', equal: false };
 const put = (b, k = key, to = id) => fetch(`${base}/api/g/${to}`, { method: 'PUT', headers: { Authorization: `Bearer ${k}` }, body: typeof b === 'string' ? b : JSON.stringify(b) });
-const watch = (to) => new Promise((ok) => {
+// Settles on the server's own answer, a session or a close, so a slow line cannot change the result.
+const watch = (to) => new Promise((ok, fail) => {
   const ws = new WebSocket(`${base.replace('http', 'ws')}/api/g/${to}/live`); const got = []; const wait = [];
-  ws.onmessage = (e) => { const w = wait.shift(); w ? w(e.data) : got.push(e.data); };
-  ws.onclose = (e) => ok({ code: e.code });
-  ws.onopen = () => setTimeout(() => ok({ ws, next: () => (got.length ? Promise.resolve(got.shift()) : new Promise((r, no) => { wait.push(r); setTimeout(() => no(new Error('no live message')), 4000); })) }), 200);
+  const late = setTimeout(() => { ws.close(); fail(new Error('no answer in 10 s')); }, 10000);
+  const next = () => (got.length ? Promise.resolve(got.shift()) : new Promise((r, no) => { wait.push(r); setTimeout(() => no(new Error('no live message')), 4000); }));
+  ws.onmessage = (e) => { clearTimeout(late); const w = wait.shift(); w ? w(e.data) : got.push(e.data); ok({ ws, next }); };
+  ws.onclose = (e) => { clearTimeout(late); ok({ code: e.code }); };
 });
 const test = async (name, fn) => { await fn(); console.log('ok  ', name); };
 
