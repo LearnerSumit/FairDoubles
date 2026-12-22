@@ -1,0 +1,26 @@
+{
+  "name": "fairdoubles",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "trap 'kill 0' EXIT; vite build && (vite build --watch --logLevel warn & wrangler dev --port 5178)",
+    "phone": "vite build && wrangler dev --port 5178 --ip 0.0.0.0",
+    "test": "vitest run",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "deploy": "npm test && npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource/bricolage-grotesque": "^5.3.2",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}
